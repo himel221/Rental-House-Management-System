@@ -97,7 +97,7 @@
                                     <h4>BDT {{ total_earnings }}</h4>
                                     <p>Total Earnings</p>
                                 </div>
-                                <i class="fas fa-dollar-sign fa-2x"></i>
+                                <span style="font-size: 2rem; font-weight: bold;">৳</span>
                             </div>
                         </div>
                     </div>
@@ -120,7 +120,7 @@
                                     {% with imgs=property.images.all %}
                                     {% if imgs|length > 0 %}
                                         <img src="{{ imgs.0.image_url.url }}" class="card-img-top" alt="{{ property.title }}" style="height:180px;object-fit:cover;">
-                                        <small class="text-muted d-block mt-1">Image URL: {{ imgs.0.image_url.url }}</small>
+                                   <!-- <small class="text-muted d-block mt-1">Image URL: {{ imgs.0.image_url.url }}</small> -->
                                     {% else %}
                                         <img src="https://via.placeholder.com/400x180/ecf0f1/2c3e50?text=Property+{{ property.property_id }}" class="card-img-top" alt="{{ property.title }}" style="height:180px;object-fit:cover;">
                                     {% endif %}

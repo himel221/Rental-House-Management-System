@@ -1,0 +1,1 @@
+# rentalapp/templatetags/__init__.py

@@ -202,6 +202,7 @@ class Bookings(models.Model):
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
     security_deposit = models.DecimalField(max_digits=10, decimal_places=2)
     booking_status = models.CharField(max_length=20, choices=BookingStatus.choices, default=BookingStatus.PENDING)
+    cancelled_by = models.CharField(max_length=10, choices=UserType.choices, blank=True, null=True)
     special_requests = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     

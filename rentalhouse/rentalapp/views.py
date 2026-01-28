@@ -450,9 +450,19 @@ def property_search(request):
         if max_rent:
             properties = properties.filter(rent_amount__lte=max_rent)
     
+    booked_properties = {}
+    if request.user.is_authenticated and request.user.user_type == 'tenant':
+        tenant = get_object_or_404(Tenants, user=request.user)
+        bookings = Bookings.objects.filter(tenant=tenant, property__in=properties).select_related('property')
+        for booking in bookings:
+            if booking.booking_status == 'cancelled' and booking.cancelled_by == 'tenant':
+                continue  # Skip, allow rebooking
+            booked_properties[booking.property.property_id] = booking.booking_status
+    
     context = {
         'properties': properties,
         'form': form,
+        'booked_properties': booked_properties,
     }
     return render(request, 'properties/property_search.html', context)
 
@@ -461,10 +471,21 @@ def property_detail(request, property_id):
     images = PropertyImages.objects.filter(property=property_obj)
     reviews = ReviewsRatings.objects.filter(property=property_obj, is_approved=True)
     
+    booking_status = None
+    if request.user.is_authenticated and request.user.user_type == 'tenant':
+        tenant = get_object_or_404(Tenants, user=request.user)
+        booking = Bookings.objects.filter(tenant=tenant, property=property_obj).first()
+        if booking:
+            if booking.booking_status == 'cancelled' and booking.cancelled_by == 'tenant':
+                booking_status = None  # Allow rebooking
+            else:
+                booking_status = booking.booking_status
+    
     context = {
         'property': property_obj,
         'images': images,
         'reviews': reviews,
+        'booking_status': booking_status,
     }
     return render(request, 'properties/property_detail.html', context)
 
@@ -476,6 +497,12 @@ def book_property(request, property_id):
     
     property_obj = get_object_or_404(Properties, pk=property_id, status='available')
     tenant = get_object_or_404(Tenants, user=request.user)
+    
+    # Check if tenant has already booked this property
+    existing_booking = Bookings.objects.filter(tenant=tenant, property=property_obj).exists()
+    if existing_booking:
+        messages.error(request, 'You have already booked this property. Please wait for confirmation.')
+        return redirect('property_detail', property_id=property_id)
     
     if request.method == 'POST':
         form = BookingForm(request.POST, property=property_obj)
@@ -636,6 +663,9 @@ def confirm_booking(request, booking_id):
                 )
             
             return redirect('owner_dashboard')
+        else:
+            messages.info(request, 'This booking is already processed.')
+            return redirect('owner_dashboard')
     except Bookings.DoesNotExist:
         messages.error(request, 'Booking not found or you do not have permission.')
         return redirect('owner_dashboard')
@@ -675,6 +705,7 @@ def cancel_booking(request, booking_id):
 
     if booking.booking_status == 'pending':
         booking.booking_status = 'cancelled'
+        booking.cancelled_by = user.user_type
         booking.save()
         # If property was marked occupied by this booking, free it up
         try:
@@ -1208,8 +1239,6 @@ def mark_notification_read(request, notification_id):
 
 #sslcommerz
 
-# views.py (নিচের অংশে যোগ করুন)
-
 # views.py - SSLCommerz views (Modified version)
 
 import requests
@@ -1231,7 +1260,7 @@ from django.utils.timezone import now
 def initiate_sslcommerz_payment(request, booking_id):
     print(request)
     
-    """SSLCommerz পেমেন্ট শুরু করুন"""
+    """SSLCommerz payment"""
     if request.user.user_type != 'tenant':
         messages.error(request, 'Access denied.')
         return redirect('home')
@@ -1239,7 +1268,7 @@ def initiate_sslcommerz_payment(request, booking_id):
     booking = get_object_or_404(Bookings, pk=booking_id, tenant__user=request.user)
     tenant = booking.tenant
     
-    # Payment amount নির্ধারণ করুন
+    # Payment amount initialize
     payment_amount = booking.total_amount
     
     # SSLCommerz configuration (use settings values when available)
@@ -1390,7 +1419,7 @@ def initiate_sslcommerz_payment(request, booking_id):
 
 @csrf_exempt
 def sslcommerz_success(request):
-    """SSLCommerz সফল পেমেন্ট হ্যান্ডলার"""
+    """SSLCommerz payment success handler"""
     val_id = request.POST.get('val_id') or request.GET.get('val_id')
     tran_id = request.POST.get('tran_id') or request.GET.get('tran_id')
 
@@ -1557,7 +1586,7 @@ def sslcommerz_success(request):
 
 @login_required
 def sslcommerz_fail(request):
-    """SSLCommerz ব্যর্থ পেমেন্ট হ্যান্ডলার"""
+    """SSLCommerz payment failure handler"""
     error_msg = request.GET.get('error', 'Payment failed')
     messages.error(request, f'Payment failed: {error_msg}')
     
@@ -1582,7 +1611,7 @@ def sslcommerz_fail(request):
 
 @login_required
 def sslcommerz_cancel(request):
-    """SSLCommerz বাতিল পেমেন্ট হ্যান্ডলার"""
+    """SSLCommerz cancelled payment handler"""
     messages.warning(request, 'Payment was cancelled.')
     
     # Update payment status
@@ -1605,7 +1634,7 @@ def sslcommerz_cancel(request):
     return redirect('tenant_dashboard')
 
 def sslcommerz_ipn(request):
-    """Instant Payment Notification (IPN) হ্যান্ডলার"""
+    """Instant Payment Notification (IPN) handler for SSLCommerz"""
     if request.method == 'POST':
         data = request.POST.dict()
         

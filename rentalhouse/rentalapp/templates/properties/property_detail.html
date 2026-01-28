@@ -159,9 +159,23 @@
 
                     {% if user.is_authenticated %}
                         {% if user.user_type == 'tenant' and property.status == 'available' %}
-                            <a href="{% url 'book_property' property.property_id %}" class="btn btn-primary btn-lg w-100">
-                                <i class="fas fa-calendar-check"></i> Book This Property
-                            </a>
+                            {% if booking_status == 'pending' %}
+                                <button class="btn btn-warning btn-lg w-100" disabled>
+                                    <i class="fas fa-clock"></i> Wait for Confirmation
+                                </button>
+                            {% elif booking_status == 'confirmed' %}
+                                <button class="btn btn-success btn-lg w-100" disabled>
+                                    <i class="fas fa-check"></i> Confirmed
+                                </button>
+                            {% elif booking_status == 'cancelled' %}
+                                <button class="btn btn-danger btn-lg w-100" disabled>
+                                    <i class="fas fa-times"></i> Cancelled by Owner
+                                </button>
+                            {% else %}
+                                <a href="{% url 'book_property' property.property_id %}" class="btn btn-primary btn-lg w-100">
+                                    <i class="fas fa-calendar-check"></i> Book This Property
+                                </a>
+                            {% endif %}
                         {% elif user.user_type == 'tenant' %}
                             <button class="btn btn-secondary btn-lg w-100" disabled>
                                 Currently Occupied

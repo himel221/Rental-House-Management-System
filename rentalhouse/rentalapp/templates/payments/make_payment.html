@@ -1,19 +1,19 @@
-<!-- make_payment.html এর payment options অংশে যোগ করুন -->
+<!-- Add it to the payment options section of make_payment.html-->
 
 <div class="form-check mb-2">
     <input class="form-check-input" type="radio" name="paymentType" id="sslcommerz" value="sslcommerz">
     <label class="form-check-label" for="sslcommerz">
-        <i class="fas fa-globe"></i> SSLCommerz (বাংলাদেশ)
-    <!-- make_payment.html এর payment options অংশে যোগ করুন -->
+        <i class="fas fa-globe"></i> SSLCommerz (Bangladesh)
+    <!-- Add it to the payment options section of make_payment.html -->
 
     <div class="form-check mb-2">
         <input class="form-check-input" type="radio" name="paymentType" id="sslcommerz" value="sslcommerz">
         <label class="form-check-label" for="sslcommerz">
-            <i class="fas fa-globe"></i> SSLCommerz (বাংলাদেশ)
+            <i class="fas fa-globe"></i> SSLCommerz (Bangladesh)
         </label>
     </div>
 
-    <!-- Form এর শেষে JavaScript যোগ করুন -->
+    <!-- end of Form  add JavaScript  -->
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         const sslcommerzRadio = document.getElementById('sslcommerz');
@@ -21,11 +21,11 @@
     
         sslcommerzRadio.addEventListener('change', function() {
             if (this.checked) {
-                // SSLCommerz payment initiate করুন
+                // SSLCommerz payment initiate
                 const bookingId = "{{ booking.booking_id|default:''|escapejs }}";
                 const amount = document.querySelector('input[name="amount"]').value;
             
-                // SSLCommerz payment page-এ redirect করুন
+                // SSLCommerz payment page redirect 
                 window.location.href = `/payment/sslcommerz/initiate/${bookingId}/?amount=${amount}`;
             }
         });
